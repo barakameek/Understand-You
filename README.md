@@ -40,6 +40,12 @@ npm start
 
 Then open http://localhost:4173/
 
+Optional first-session smoke test (needs Chrome and `npm install puppeteer-core`):
+
+```bash
+npm test
+```
+
 ## GitHub Pages
 
 The site is served from the repository root (`index.html` at `/`). There is no build step. Pushing `main` updates https://barakameek.github.io/Understand-You/.

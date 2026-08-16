@@ -679,7 +679,12 @@ h5 {
     justify-content: space-between;
     border-top: 1px solid var(--border-color-light);
     margin-top: var(--spacing);
+    position: sticky;
+    bottom: 0;
+    background: var(--background-light);
+    z-index: 5;
 }
+:root.dark #questionnaireScreen footer { background: var(--background-light); }
 
 
 /* ---------- 6. Cards & Grids (Consolidated) -------------- */
@@ -1624,12 +1629,14 @@ canvas#personaScoreChartCanvas { background-color: transparent !important; } /* 
 /* Styles integrated from head */
 
 /* Workshop Element Research Buttons */
+.initial-discovery-element .element-concept { display: none; }
 .research-chips .initial-discovery-element { /* Renamed class for Workshop element buttons */
   display: flex;
   flex-direction: column;
   align-items: stretch;
   gap: 6px;
   padding: 10px 14px;
+  min-height: 0;
   border-radius: var(--border-radius);
   background: var(--background-light); /* Lighter than panel */
   border: 1px solid var(--border-color-light);
@@ -2160,27 +2167,27 @@ canvas#personaScoreChartCanvas { background-color: transparent !important; } /* 
   position: fixed;
   left: 0;
   right: 0;
-  bottom: 0;
-  z-index: 1080;
+  top: 0;
+  z-index: 1070;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 0.6rem;
-  padding: 0.7rem 1rem 0.7rem calc(var(--spacing) + 54px);
+  padding: 0.55rem 1rem 0.55rem calc(var(--spacing) + 100px);
   background: var(--background-light);
-  border-top: 2px solid var(--primary-color);
-  box-shadow: 0 -4px 16px rgba(0,0,0,0.12);
+  border-bottom: 2px solid var(--primary-color);
+  box-shadow: 0 4px 16px rgba(0,0,0,0.12);
 }
 .session-guide.hidden { display: none !important; }
 .session-guide p { margin: 0; flex: 1 1 16rem; font-size: 0.95rem; }
 .session-guide-actions { display: flex; align-items: center; gap: 0.6rem; }
 :root.dark .session-guide {
   background: var(--background-medium);
-  border-top-color: var(--accent-color);
+  border-bottom-color: var(--accent-color);
 }
 body:has(.session-guide:not(.hidden)) {
-  padding-bottom: 5.5rem;
+  padding-top: 4.25rem;
 }
 
 @media (hover: none) {

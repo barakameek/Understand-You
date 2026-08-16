@@ -1504,8 +1504,7 @@ export function displayWorkshopScreenContent() {
                     <i class="${iconClass}" style="color: ${color};"></i>
                     <span class="element-name">${shortName}</span>
                 </div>
-                <div class="element-score-display">${score.toFixed(1)} (${scoreLabel})</div>
-                <p class="element-concept">${elementData.coreConcept || '...'}</p>
+                <div class="element-score-display">${score.toFixed(1)} · ${scoreLabel}</div>
                 ${rarityCountsHTML}
                 <div class="element-action ${isDisabled ? 'disabled' : ''}">
                     <span class="element-cost">${costText}</span>
