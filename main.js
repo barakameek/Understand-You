@@ -6,6 +6,7 @@
  import * as GameLogic from './js/gameLogic.js'; // gameLogic.js is inside js/
  import * as Utils from './js/utils.js'; // utils.js is inside js/
  import * as Config from './js/config.js'; // config.js is inside js/
+ import * as LabGuide from './js/labGuide.js';
  import {
    onboardingWelcomeIntro, // Import specific tours
    onboardingWorkshopIntro,
@@ -50,53 +51,7 @@ function initializeApp() {
 
     let initialScreenId = 'welcomeScreen'; // Default
 
-    // Check if onboarding is *active* (enabled, not complete/skipped, phase > 0)
-    // MAX_ONBOARDING_PHASE is now 3 for the initial tour.
-    if (Config.ONBOARDING_ENABLED && !onboardingComplete && onboardingPhase >= 1) {
-        // Onboarding is active, determine the required screen for the current phase
-        console.log(`Resuming onboarding at phase ${onboardingPhase}.`);
-        let requiredScreen = 'welcomeScreen'; // Default screen
-
-        // Find the appropriate tour and task for the *current* phase
-        const tasksForCurrentPhase = getTourForScreen(initialScreenId); // Start assuming welcome screen
-        const currentTask = tasksForCurrentPhase.find(t => t.phaseRequired === onboardingPhase);
-
-        if (currentTask?.highlightElementId) {
-            const targetElement = getElement(currentTask.highlightElementId);
-            const screenElement = targetElement?.closest('.screen');
-            if (screenElement?.id) {
-                requiredScreen = screenElement.id;
-                // Re-evaluate the correct task list if the required screen changes
-                const tasksForRequiredScreen = getTourForScreen(requiredScreen);
-                const taskForRequiredScreen = tasksForRequiredScreen.find(t => t.phaseRequired === onboardingPhase);
-
-                // Accessibility/Flow Checks
-                if (!questionnaireComplete && ['personaScreen', 'workshopScreen', 'repositoryScreen'].includes(requiredScreen)) {
-                    requiredScreen = (currentQuestionnaireIndex > -1) ? 'questionnaireScreen' : 'welcomeScreen';
-                    console.warn(`Onboarding task ${taskForRequiredScreen?.id || currentTask.id} requires screen ${screenElement.id}, but questionnaire not complete. Forcing ${requiredScreen}.`);
-                } else if (questionnaireComplete && requiredScreen === 'questionnaireScreen') {
-                    requiredScreen = 'personaScreen';
-                    console.warn(`Onboarding task ${taskForRequiredScreen?.id || currentTask.id} requires questionnaireScreen, but questionnaire complete. Forcing personaScreen.`);
-                }
-            }
-        } else {
-            // If no highlight, determine screen based on which tour the phase *belongs* to
-            // This logic might need adjustment based on how you want phase numbers to map across tours
-            // Assuming phase 1-3 = welcome/persona, 4-5 = workshop, 6-8 = repository (conceptually)
-            // Since MAX_PHASE is now 3, this section needs revision or removal if we always start at phase 1 for each tour.
-             console.log("Determining required screen based on phase number (needs review with multi-tour logic)...");
-             // Example: If phase is 4 or 5 (Workshop tour concepts), default to workshop screen if Q complete
-             if (onboardingPhase >= 4 && onboardingPhase <= 5 && questionnaireComplete) requiredScreen = 'workshopScreen';
-             else if (onboardingPhase >= 6 && questionnaireComplete) requiredScreen = 'repositoryScreen';
-             // If phase is 1-3, welcome/persona/questionnaire is okay.
-             else requiredScreen = questionnaireComplete ? 'personaScreen' : 'welcomeScreen';
-        }
-
-        initialScreenId = requiredScreen;
-        UI.showScreen(initialScreenId); // Show context screen FIRST
-        UI.showOnboarding(onboardingPhase, initialScreenId); // Pass screen ID to potentially select correct tour length
-
-    } else if (loaded && questionnaireComplete) {
+    if (loaded && questionnaireComplete) {
         // Standard load: Questionnaire done, show Persona screen
         initialScreenId = 'personaScreen';
         console.log("Loaded completed state. Showing Persona screen.");
@@ -118,10 +73,7 @@ function initializeApp() {
         initialScreenId = 'welcomeScreen';
         console.log("No saved state or starting fresh. Showing welcome screen.");
         UI.showScreen(initialScreenId);
-        if (Config.ONBOARDING_ENABLED && !onboardingComplete && onboardingPhase === 1) {
-             console.log("Starting onboarding automatically from phase 1 (Welcome Tour).");
-             UI.showOnboarding(1, initialScreenId); // Show Welcome Tour Phase 1
-        }
+        // First-run uses the welcome copy + session guide, not a blocking tour overlay.
     }
 
     // Setup General Event Listeners (always needed)
@@ -133,12 +85,16 @@ function initializeApp() {
     setupPersonaScreenListeners();
     setupWorkshopScreenListeners();
     setupRepositoryListeners();
-    setupOnboardingListeners(); // Now includes the new help button listener
+    setupOnboardingListeners(); // Help-button tours only
+    setupSessionGuideListeners();
+    setupSaveTrustListeners();
+    refreshWelcomeScreen();
 
     // Initial UI updates based on loaded/initial state
     UI.updateInsightDisplays();
     UI.updateFocusSlotsDisplay();
     UI.updateGrimoireCounter();
+    UI.renderSessionGuide(initialScreenId);
 
     console.log("Initialization complete. Initial screen:", initialScreenId);
 }
@@ -332,24 +288,8 @@ function handleDrawerNavClick(event) {
     const canNavigate = ['welcomeScreen', 'personaScreen'].includes(targetScreenId) || isPostQuestionnaire;
 
     if (canNavigate) {
-         // Determine which tour *might* be relevant for this screen, and reset phase to 1
-         const tour = getTourForScreen(targetScreenId);
-         const shouldRestartTour = tour && !State.isOnboardingComplete(); // Restart if tour exists and not skipped
-
-         if (shouldRestartTour) {
-              State.setOnboardingPhase(1); // Set state to phase 1 for this tour
-              // The showScreen call below will trigger the actual onboarding display
-              console.log(`Navigating to ${targetScreenId}, resetting onboarding to phase 1 for its tour.`);
-         }
-
-         UI.showScreen(targetScreenId); // Show the screen first
-
-         if (shouldRestartTour) {
-             // Explicitly show onboarding after screen transition
-             UI.showOnboarding(1, targetScreenId);
-         }
-
-         UI.toggleDrawer(); // Close drawer after navigation
+         UI.showScreen(targetScreenId);
+         UI.toggleDrawer();
     } else {
         console.log("Navigation blocked: Questionnaire not complete.");
         UI.showTemporaryMessage("Complete the initial Experimentation first!", 2500);
@@ -363,29 +303,33 @@ function setupWelcomeScreenListeners() {
     const loadBtn = getElement('loadButton');
     if (startBtn) {
         startBtn.addEventListener('click', () => {
+            applyWelcomeContentPreference();
             const currentState = State.getState();
-            const onboardingComplete = State.isOnboardingComplete();
             const questionnaireComplete = currentState.questionnaireCompleted;
 
             if (!questionnaireComplete) {
-                // If onboarding is enabled AND not complete/skipped, start/resume it
-                if (Config.ONBOARDING_ENABLED && !onboardingComplete) {
-                    console.log("Starting/resuming Welcome Onboarding tour...");
-                    State.setOnboardingPhase(1); // Ensure we start at phase 1 of welcome tour
-                    UI.showOnboarding(1, 'welcomeScreen'); // Explicitly show phase 1
-                    // Don't transition screen yet, let onboarding guide
-                } else {
-                    // Onboarding disabled or already skipped/finished, go straight to questionnaire
-                    UI.initializeQuestionnaireUI();
-                    UI.showScreen('questionnaireScreen');
-                }
+                UI.initializeQuestionnaireUI();
+                UI.showScreen('questionnaireScreen');
             } else {
-                 // Questionnaire already done, just go to Persona
                  UI.showScreen('personaScreen');
-                 UI.showTemporaryMessage("Experimentation already complete. Welcome back!", 2500);
+                 UI.showTemporaryMessage("Welcome back. Your tapestry is where you left it.", 2500);
             }
         });
     } else { console.warn("Start button not found."); }
+
+    const continueBtn = getElement('continueSessionButton');
+    if (continueBtn) {
+        continueBtn.addEventListener('click', () => {
+            if (State.getState().questionnaireCompleted) {
+                UI.showScreen(State.getFocusedConcepts().size >= 2 ? 'personaScreen' : 'workshopScreen');
+            } else if (State.getState().currentElementIndex > -1) {
+                UI.showScreen('questionnaireScreen');
+            } else {
+                UI.initializeQuestionnaireUI();
+                UI.showScreen('questionnaireScreen');
+            }
+        });
+    }
 
     if (loadBtn) {
         loadBtn.addEventListener('click', () => {
@@ -423,18 +367,10 @@ function setupQuestionnaireListeners() {
                  // Check the state *after* the logic function has potentially updated it
                  const state = State.getState();
                  if (state.questionnaireCompleted && getElement('questionnaireScreen')?.classList.contains('current')) {
-                     // If the logic completed the questionnaire and we are still on the Q screen...
-                     console.log("Questionnaire complete triggered, transitioning to Persona screen from listener.");
-                     // ...then trigger the screen transition.
-                     // No specific onboarding phase tied directly to *completing* the questionnaire
-                     // but showing Persona screen might trigger its tour if not skipped.
-                     const targetScreenId = 'personaScreen';
-                     UI.showScreen(targetScreenId);
-                     // If onboarding isn't skipped, start the Persona tour (which uses Welcome tour tasks)
-                     if (Config.ONBOARDING_ENABLED && !State.isOnboardingComplete()) {
-                         State.setOnboardingPhase(1); // Start Persona/Welcome tour at phase 1
-                         UI.showOnboarding(1, targetScreenId);
-                     }
+                     console.log("Questionnaire complete — opening Workshop so starter concepts can be focused.");
+                     LabGuide.markFirstLoop(1);
+                     UI.showScreen('workshopScreen');
+                     UI.showTemporaryMessage("Starter concepts are in your Grimoire. Star two or three that feel like you.", 5000, true);
                  }
              } else {
                  console.error("GameLogic or goToNextElement not available.");
@@ -1050,6 +986,131 @@ function setupOnboardingListeners() {
      } else { console.warn("Skip Tour button not found in onboarding popup."); }
 }
 
+
+function applyWelcomeContentPreference() {
+    const full = getElement('welcomeIntensityFull')?.checked;
+    State.setContentIntensity(full ? 'full' : 'core');
+}
+
+function refreshWelcomeScreen() {
+    const hasSave = !!localStorage.getItem(Config.SAVE_KEY);
+    const loadedState = State.getState();
+    const continueBtn = getElement('continueSessionButton');
+    const loadBtn = getElement('loadButton');
+    const startBtn = getElement('startGuidedButton');
+    if (continueBtn) continueBtn.classList.toggle('hidden', !hasSave);
+    if (loadBtn) loadBtn.classList.toggle('hidden', !hasSave);
+    if (startBtn) {
+        startBtn.textContent = loadedState.questionnaireCompleted ? 'Return to the Lab' : 'Begin Experimentation';
+    }
+    const versionEl = getElement('appVersionLabel');
+    if (versionEl) versionEl.textContent = Config.APP_VERSION_LABEL;
+    const coreRadio = getElement('welcomeIntensityCore');
+    const fullRadio = getElement('welcomeIntensityFull');
+    const intensity = State.getContentIntensity();
+    if (coreRadio) coreRadio.checked = intensity !== 'full';
+    if (fullRadio) fullRadio.checked = intensity === 'full';
+}
+
+function setupSessionGuideListeners() {
+    const actionBtn = getElement('sessionGuideAction');
+    const dismissBtn = getElement('sessionGuideDismiss');
+    if (actionBtn) {
+        actionBtn.addEventListener('click', () => {
+            const action = actionBtn.dataset.guideAction;
+            if (action === 'begin') {
+                applyWelcomeContentPreference();
+                UI.initializeQuestionnaireUI();
+                UI.showScreen('questionnaireScreen');
+            } else if (action === 'workshop') {
+                UI.showScreen('workshopScreen');
+            } else if (action === 'persona') {
+                UI.showScreen('personaScreen');
+            } else if (action === 'scroll-tapestry') {
+                getElement('tapestryNarrative')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                LabGuide.markFirstLoop(3);
+                LabGuide.completeFirstLoop();
+                UI.renderSessionGuide('personaScreen');
+            } else if (action === 'resonance') {
+                if (typeof GameLogic.showTapestryDeepDive === 'function') {
+                    GameLogic.showTapestryDeepDive();
+                }
+            }
+        });
+    }
+    if (dismissBtn) {
+        dismissBtn.addEventListener('click', () => LabGuide.dismissGuideTemporarily());
+    }
+}
+
+function setupSaveTrustListeners() {
+    const exportBtn = getElement('exportSaveButton');
+    const importBtn = getElement('importSaveButton');
+    const importInput = getElement('importSaveInput');
+    const welcomeImportBtn = getElement('welcomeImportButton');
+    const welcomeImportInput = getElement('welcomeImportInput');
+
+    if (exportBtn) {
+        exportBtn.addEventListener('click', () => {
+            State.saveGameState(true);
+            const result = LabGuide.downloadExport();
+            UI.showTemporaryMessage(result.message, result.ok ? 2500 : 4000);
+        });
+    }
+
+    const handleImportFile = (file) => {
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+            const parsed = LabGuide.parseImportPayload(String(reader.result || ''));
+            if (!parsed.ok) {
+                UI.showTemporaryMessage(parsed.message, 4000);
+                return;
+            }
+            if (!confirm('Import this save? It will replace the session currently in this browser. Export a backup first if you are unsure.')) {
+                return;
+            }
+            const applied = LabGuide.applyImportedSave(parsed.data);
+            if (!applied.ok) {
+                UI.showTemporaryMessage(applied.message, 4000);
+                return;
+            }
+            window.location.reload();
+        };
+        reader.readAsText(file);
+    };
+
+    if (importBtn && importInput) {
+        importBtn.addEventListener('click', () => importInput.click());
+        importInput.addEventListener('change', () => {
+            handleImportFile(importInput.files?.[0]);
+            importInput.value = '';
+        });
+    }
+    if (welcomeImportBtn && welcomeImportInput) {
+        welcomeImportBtn.addEventListener('click', () => welcomeImportInput.click());
+        welcomeImportInput.addEventListener('change', () => {
+            handleImportFile(welcomeImportInput.files?.[0]);
+            welcomeImportInput.value = '';
+        });
+    }
+
+    const applyIntensity = (value) => {
+        State.setContentIntensity(value === 'full' ? 'full' : 'core');
+        UI.showTemporaryMessage(
+            value === 'full'
+                ? 'Higher-intensity concepts can appear in research.'
+                : 'Higher-intensity concepts stay hidden. Already-kept cards remain in your Grimoire.',
+            3000
+        );
+        if (document.getElementById('workshopScreen')?.classList.contains('current')) {
+            UI.displayWorkshopScreenContent();
+        }
+    };
+    document.querySelectorAll('input[name="contentIntensity"], input[name="welcomeIntensity"]').forEach(input => {
+        input.addEventListener('change', () => applyIntensity(input.value));
+    });
+}
 
 // --- App Start ---
 document.addEventListener('DOMContentLoaded', initializeApp);

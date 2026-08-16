@@ -9,17 +9,29 @@
 console.log("config.js loading... (Acknowledging 7 Elements + Enhancements v4.1)");
 
 // --- Core Settings ---
-export const SAVE_KEY = 'innerCosmosSaveData_v2'; // Bumped version due to RF score addition and state changes
+export const SAVE_KEY = 'innerCosmosSaveData_v2'; // Keep key so existing local saves still load
+export const SAVE_SCHEMA_VERSION = 3; // Additive fields: contentIntensity, firstLoopStep, lastSavedAt
+export const EXPORT_FORMAT = 'understand-you-save-v1';
+export const APP_VERSION_LABEL = 'Enhanced v4.2 — First Session';
 export const MAX_ATTUNEMENT = 100; // Max attunement level per element (Applies to all 7, including RF)
 export const INITIAL_INSIGHT = 15; // Starting Insight
 export const INITIAL_FOCUS_SLOTS = 6; // Starting focus slots
 export const MAX_FOCUS_SLOTS = 12; // Maximum focus slots achievable (Increased slightly for 7 elements + complexity)
 export const INITIAL_FREE_RESEARCH_COUNT = 3; // Number of free researches after questionnaire
 
+// Higher-intensity / edge material is hidden unless the visitor opts in.
+// Matched against concept name, descriptions, and keywords (case-insensitive).
+export const EDGE_CONTENT_MARKERS = [
+    'breath play', 'asphyxiation', 'hypoxia', 'high-risk',
+    'cnc', 'consensual non-consent', 'rape fantasy',
+    'knife play', 'blood play', 'needle play', 'needles',
+    'edge play', 'tpe', 'total power exchange', '24/7',
+    'age play', 'abduction', 'figging'
+];
+
 // --- Onboarding/Tutorial ---
-export const ONBOARDING_ENABLED = true; // Toggle for the onboarding tutorial
-// *** NOTE: Ensure this value (8) matches the EXACT number of distinct phases defined in data.js -> onboardingTasks ***
-export const MAX_ONBOARDING_PHASE = 8; // Total number of phases to match tasks in data.js
+export const ONBOARDING_ENABLED = true; // Contextual help tours only — first-run uses the session guide
+export const MAX_ONBOARDING_PHASE = 3; // Per-screen help tour length (welcome / workshop / repository)
 
 // --- Action Costs ---
 export const BASE_RESEARCH_COST = 15; // Standard cost (applies to researching RoleFocus too)

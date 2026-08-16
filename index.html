@@ -6,13 +6,17 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Persona Alchemy Lab</title>
+    <meta name="description" content="A private, local-only lab for exploring persona, desire, and kink through concept cards and a living tapestry.">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700&family=Merriweather:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
     <!-- Font Awesome -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" integrity="sha512-iecdLmaskl7CVkqkXNQ/ZH/XLlvWZOJyj7Yy7tcenmpD1ypASozpmT/E0iPtmFIB46ZmdtAc9eNBvH0H/ZpiBw==" crossorigin="anonymous" referrerpolicy="no-referrer" />
     <!-- Chart.js Library -->
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js" crossorigin="anonymous" defer></script>
     <!-- Stylesheet -->
-    <link rel="stylesheet" href="style.css"> <!-- Contains merged styles -->
-    <link rel="icon" href="data:,"> <!-- Prevent favicon 404 error -->
+    <link rel="stylesheet" href="style.css">
+    <link rel="icon" href="data:,">
 
     <!-- Integrated Workshop Layout Styles (Ideally move to style.css) -->
     <style>
@@ -272,11 +276,12 @@
       <nav class="drawer-nav">
         <h3>Menu</h3>
         <!-- Links will trigger screen changes via JS -->
-        <button data-target="personaScreen" class="drawer-link"><i class="fa-solid fa-user"></i> Persona</button>
-      <button data-target="workshopScreen" class="drawer-link">
+        <button data-target="welcomeScreen" class="drawer-link"><i class="fa-solid fa-door-open"></i> Welcome</button>
+        <button data-target="personaScreen" class="drawer-link hidden-by-flow hidden"><i class="fa-solid fa-user"></i> Persona</button>
+      <button data-target="workshopScreen" class="drawer-link hidden-by-flow hidden">
      <i class="fa-solid fa-flask"></i> Workshop (<span id="drawerGrimoireCount">0</span>)
   </button>
-       <button data-target="repositoryScreen" class="drawer-link">
+       <button data-target="repositoryScreen" class="drawer-link hidden-by-flow hidden">
      <i class="fa-solid fa-book-open"></i> Repository
   </button>
         <hr>
@@ -295,12 +300,29 @@
         <div id="saveIndicator" class="save-indicator hidden"><i class="fas fa-save"></i> Saving...</div>
 
         <!-- Welcome Screen -->
-        <div id="welcomeScreen" class="screen current card">
-             <h1>Welcome to the Persona Alchemy Lab! <i class="fas fa-info-circle info-icon" title="Discover concepts reflecting your inner self through guided introspection and experimentation."></i></h1>
-             <p>Uncover Concept Cards that resonate with your essence and weave your unique Persona Tapestry.</p>
-             <button id="startGuidedButton" class="button btn">Begin Experimentation</button>
-             <button id="loadButton" class="button secondary-button btn hidden">Load Previous Session</button>
-             <p><small>Version: Enhanced v4.1 + UI Refresh v1.1</small></p>
+        <div id="welcomeScreen" class="screen current card welcome-screen">
+             <p class="welcome-kicker">Persona Alchemy Lab</p>
+             <h1>Understand You</h1>
+             <p class="welcome-lede">A private lab for sitting with persona, desire, kink, and orientation — not a test, not a diagnosis. Cards come up. You decide which ones feel like you. The tapestry writes from those choices.</p>
+             <ol id="welcomeLoop" class="welcome-loop">
+                 <li><strong>Discover</strong> concept cards that sit close to your answers.</li>
+                 <li><strong>Focus</strong> two or three that feel true — star them in the Workshop.</li>
+                 <li><strong>Read</strong> the tapestry they weave. That is the payoff.</li>
+             </ol>
+             <p class="welcome-privacy"><i class="fas fa-lock"></i> Everything stays in this browser. No accounts. Export a save file if you want a backup.</p>
+             <fieldset class="welcome-intensity">
+                 <legend>How much of the catalog?</legend>
+                 <label><input type="radio" name="welcomeIntensity" id="welcomeIntensityCore" value="core" checked> Core catalog — hide higher-intensity / edge-play cards until I ask.</label>
+                 <label><input type="radio" name="welcomeIntensity" id="welcomeIntensityFull" value="full"> Full catalog — include breath play, CNC, blood/knife, TPE, age-play roles, and similar.</label>
+             </fieldset>
+             <div class="welcome-actions">
+                 <button id="startGuidedButton" class="button btn">Begin Experimentation</button>
+                 <button id="continueSessionButton" class="button secondary-button btn hidden">Continue session</button>
+                 <button id="loadButton" class="button secondary-button btn hidden">Reload saved session</button>
+                 <button id="welcomeImportButton" class="button secondary-button btn" type="button">Import save file</button>
+                 <input id="welcomeImportInput" type="file" accept="application/json,.json" hidden>
+             </div>
+             <p><small id="appVersionLabel">Enhanced v4.2 — First Session</small></p>
         </div>
 
         <!-- Questionnaire Screen -->
@@ -360,7 +382,7 @@
                          </p>
                          <!-- Insight Log (Initially hidden by class) -->
                          <div id="insightLogContainer" class="log-hidden" aria-live="polite">
-                            <h5>Recent Insight Changes:</h5><p><i>Loading log...</i></p>
+                            <h5>Recent Insight Changes:</h5><p><i>No Insight changes yet.</i></p>
                          </div>
                      </div>
                      <!-- Right Column: Tapestry Focus -->
@@ -370,17 +392,17 @@
                           <div class="tapestry-area" id="tapestryArea">
                                <h4 id="focusedConceptsHeader">Focused Concepts (0 / X) <i class="fas fa-info-circle info-icon" title="The number of Concepts currently marked as Focus out of your total available slots. Slots can be increased via Milestones."></i></h4>
                                <div id="focusedConceptsDisplay" class="focus-concepts-grid concept-grid" aria-live="polite">
-                                   <div class="focus-placeholder">Focus Concepts from your Workshop Library (tap the ☆)</div>
+                                   <div class="focus-placeholder">Nothing focused yet. Open the Workshop and tap the star on cards that feel like you.</div>
                                </div>
                           </div>
                            <div class="grimoire-insights">
                               <h3>Focus Themes <i class="fas fa-info-circle info-icon" title="Highlights the dominant Elements based on your Focused Concepts."></i></h3>
                               <p>Dominant elemental themes emerging from your focus.</p>
-                              <ul id="personaThemesList" aria-live="polite"><li>Mark Focused Concepts...</li></ul>
+                              <ul id="personaThemesList" aria-live="polite"><li>Dominant themes appear once you star concepts.</li></ul>
                           </div>
                           <div class="tapestry-narrative-section">
                               <h3>Tapestry Narrative <i class="fas fa-info-circle info-icon" title="A dynamically generated interpretation based on your Focused Concepts, highlighting dominant elements and potential synergies/tensions between them."></i></h3>
-                              <p id="tapestryNarrative" aria-live="polite">Mark concepts as "Focus" to generate narrative...</p>
+                              <p id="tapestryNarrative" aria-live="polite">Star two or three concepts in the Workshop. The tapestry writes itself from what you choose.</p>
                               <div class="tapestry-actions">
                                   <button id="elementalDilemmaButton" class="button small-button btn" title="Engage with an Elemental Dilemma for Insight.">Elemental Dilemma</button>
                                   <button id="exploreSynergyButton" class="button small-button btn" disabled title="Focus concepts to explore synergies...">Explore Synergy</button>
@@ -397,14 +419,14 @@
              <div id="personaSummaryView" class="persona-view hidden card">
                   <h2>Persona Summary <i class="fas fa-info-circle info-icon" title="A concise overview combining your Core Foundation scores, Tapestry Narrative, and Focus Themes, plus a visual profile chart."></i></h2>
                   <div id="summaryContent">
-                        <h3>Core Essence</h3><div class="summary-section" id="summaryCoreEssenceText" aria-live="polite"><p>Loading essence details...</p></div> <hr class="popup-hr">
+                        <h3>Core Essence</h3><div class="summary-section" id="summaryCoreEssenceText" aria-live="polite"><p>Your seven-element scores will appear here after the experiment.</p></div> <hr class="popup-hr">
                         <h3>Elemental Profile</h3><p style="text-align: center; font-size: 0.9em; color: var(--text-muted-color);">Visual representation of your 7 element scores.</p>
                         <!-- ** ADDED CANVAS HERE ** -->
                         <div class="chart-container">
                              <canvas id="personaScoreChartCanvas" aria-label="Radar chart showing persona scores for the 7 elements"></canvas>
                         </div>
                          <hr class="popup-hr">
-                        <h3>Focused Tapestry</h3><div class="summary-section" id="summaryTapestryInfo" aria-live="polite"><p>Loading tapestry details...</p></div>
+                        <h3>Focused Tapestry</h3><div class="summary-section" id="summaryTapestryInfo" aria-live="polite"><p>Focus concepts in the Workshop to weave this summary.</p></div>
                   </div>
              </div>
         </div>
@@ -461,7 +483,7 @@
                  <section id="repositoryScenes" class="repository-section card" aria-labelledby="scenes-heading"><h2 id="scenes-heading"><i class="fas fa-scroll"></i> Scene Blueprints <i class="fas fa-info-circle info-icon" title="Scenarios discovered via 'Suggest Scenes' or other means. Meditate on them (costs Insight) for unique Reflection prompts."></i></h2><div class="repo-list" aria-live="polite"></div></section>
                  <section id="repositoryExperiments" class="repository-section card" aria-labelledby="experiments-heading"><h2 id="experiments-heading"><i class="fas fa-flask"></i> Alchemical Experiments <i class="fas fa-info-circle info-icon" title="Challenging procedures unlocked by high Attunement. Attempting them costs Insight and may require specific Focused Concepts or RoleFocus scores."></i></h2><div class="repo-list" aria-live="polite"></div></section>
                  <section id="repositoryInsights" class="repository-section card" aria-labelledby="insights-heading"><h2 id="insights-heading"><i class="fas fa-lightbulb"></i> Elemental Insights <i class="fas fa-info-circle info-icon" title="Short, evocative text fragments related to specific Elements, occasionally discovered during Research."></i></h2><div class="repo-list" aria-live="polite"></div></section>
-                 <section id="dailyRitualsSection" class="repository-section card" aria-labelledby="rituals-heading"><h2 id="rituals-heading"><i class="fas fa-clock"></i> Daily Rituals <i class="fas fa-info-circle info-icon" title="Track your progress on daily tasks here. Rituals reset each day. Focus Rituals appear based on your focused Concepts."></i></h2><ul id="dailyRitualsDisplayRepo" class="repo-list" aria-live="polite"><li>Loading rituals...</li></ul></section>
+                 <section id="dailyRitualsSection" class="repository-section card" aria-labelledby="rituals-heading"><h2 id="rituals-heading"><i class="fas fa-clock"></i> Daily Rituals <i class="fas fa-info-circle info-icon" title="Track your progress on daily tasks here. Rituals reset each day. Focus Rituals appear based on your focused Concepts."></i></h2><ul id="dailyRitualsDisplayRepo" class="repo-list" aria-live="polite"><li>Rituals appear after you begin a session.</li></ul></section>
                  <section id="milestonesSection" class="repository-section card" aria-labelledby="milestones-heading"><h2 id="milestones-heading"><i class="fas fa-award"></i> Milestones Achieved <i class="fas fa-info-circle info-icon" title="Significant accomplishments tracked throughout your journey, often granting rewards."></i></h2><ul id="milestonesDisplay" class="repo-list" aria-live="polite"></ul></section>
              </div>
          </div>
@@ -477,8 +499,8 @@
             <div class="popup-visual-area"><div id="popupVisualContainer" class="popup-visual" role="img" aria-label="Concept Art"><i class="fas fa-image card-visual-placeholder" title="Visual Placeholder"></i></div></div>
             <div class="popup-info-area">
                 <section id="popupResonanceGaugeSection" class="popup-section popup-resonance-gauge-section hidden" aria-labelledby="resonance-heading"><h4 id="resonance-heading">Resonance <i class="fas fa-info-circle info-icon" title="How closely this Concept aligns with your Core Foundation scores."></i></h4><div id="popupResonanceGaugeContainer" role="meter" aria-valuemin="0" aria-valuemax="10" aria-valuenow="5" aria-labelledby="resonance-label-text"><div id="popupResonanceGaugeBar" style="width: 50%;"></div><span id="popupResonanceGaugeLabel" class="popup-resonance-gauge-label" aria-hidden="true">Moderate</span></div><small id="popupResonanceGaugeText" aria-describedby="resonance-heading">Some similarities.</small></section>
-                <section class="popup-section" aria-labelledby="overview-heading"><h4 id="overview-heading">Overview</h4><p id="popupBriefDescription" class="popup-brief-desc">Brief flavour text here...</p></section>
-                <section class="popup-section" aria-labelledby="elaboration-heading"><h4 id="elaboration-heading">Elaboration</h4><p id="popupDetailedDescription" class="popup-detailed-desc">Loading description...</p></section>
+                <section class="popup-section" aria-labelledby="overview-heading"><h4 id="overview-heading">Overview</h4><p id="popupBriefDescription" class="popup-brief-desc"></p></section>
+                <section class="popup-section" aria-labelledby="elaboration-heading"><h4 id="elaboration-heading">Elaboration</h4><p id="popupDetailedDescription" class="popup-detailed-desc"></p></section>
                 <section class="popup-section popup-related-concepts-section" aria-labelledby="related-heading"><h4 id="related-heading">Synergies / Related <i class="fas fa-info-circle info-icon" title="Concepts with thematic/functional relationships. Focusing synergistic concepts may unlock content."></i></h4><div id="popupRelatedConceptsTags" class="related-concepts-tags"><p><i>None specified.</i></p></div></section>
             </div>
         </div>
@@ -506,13 +528,31 @@
       <!-- Settings Popup -->
       <div id="settingsPopup" class="popup hidden settings-popup card" role="dialog" aria-modal="true" aria-labelledby="settings-heading">
         <button id="closeSettingsPopupButton" class="close-button" aria-label="Close Settings">×</button>
-        <h3 id="settings-heading">Settings <i class="fas fa-info-circle info-icon" title="Manage your session data. 'Force Save' manually triggers saving. 'Reset All Progress' completely wipes your saved data (use with caution!)."></i></h3><div class="settings-content"><p>Manage your session data.</p><button id="forceSaveButton" class="button small-button btn">Force Save</button><button id="resetAppButton" class="button small-button back-button btn">Reset All Progress</button><p class="reset-warning"><strong>Warning:</strong> Resetting will erase all scores, discovered concepts, insight, and progress permanently.</p></div>
+        <h3 id="settings-heading">Settings</h3>
+        <div class="settings-content">
+            <p>This Lab never leaves your browser. Saves use localStorage under a private key. Export a file if you want a backup you can keep or move.</p>
+            <p class="save-trust">Last saved: <strong id="lastSavedDisplay">Not saved yet this session.</strong></p>
+            <div class="settings-actions">
+                <button id="forceSaveButton" class="button small-button btn" type="button">Save now</button>
+                <button id="exportSaveButton" class="button small-button btn" type="button">Export save file</button>
+                <button id="importSaveButton" class="button small-button btn" type="button">Import save file</button>
+                <input id="importSaveInput" type="file" accept="application/json,.json" hidden>
+            </div>
+            <fieldset class="welcome-intensity">
+                <legend>Catalog preference</legend>
+                <label><input type="radio" name="contentIntensity" id="contentIntensityCore" value="core"> Core catalog — hide higher-intensity / edge-play cards.</label>
+                <label><input type="radio" name="contentIntensity" id="contentIntensityFull" value="full"> Full catalog — include higher-intensity material.</label>
+            </fieldset>
+            <hr>
+            <button id="resetAppButton" class="button small-button back-button btn" type="button">Reset all progress</button>
+            <p class="reset-warning"><strong>This cannot be undone.</strong> Export a save first if you might want this session back. Reset clears scores, cards, Insight, and the tapestry.</p>
+        </div>
       </div>
 
        <!-- Tapestry Deep Dive Modal -->
       <div id="tapestryDeepDiveModal" class="popup hidden resonance-chamber-modal card" role="dialog" aria-modal="true" aria-labelledby="deepDiveTitle">
         <button id="closeDeepDiveButton" class="close-button" aria-label="Close Resonance Chamber">×</button><div class="popup-header"><h3 id="deepDiveTitle">Resonance Chamber</h3></div>
-        <div class="resonance-chamber-content"><div class="resonance-chamber-summary"><h4>Weaver's Summary</h4><p id="deepDiveNarrativeP" aria-live="polite">Loading narrative...</p><div class="focused-concepts-icons" id="deepDiveFocusIcons" aria-label="Icons representing focused concepts"></div></div><hr class="popup-hr"><div class="resonance-chamber-main"><nav class="aspects-navigation" id="deepDiveAnalysisNodes" aria-label="Tapestry Aspects"><h4>Aspects of the Weave</h4><button class="aspect-node button small-button btn" data-node-id="elemental" aria-controls="deepDiveDetailContent"><i class="fas fa-atom" aria-hidden="true"></i> Elemental Flow</button><button class="aspect-node button small-button btn" data-node-id="archetype" aria-controls="deepDiveDetailContent"><i class="fas fa-mask" aria-hidden="true"></i> Concept Archetype</button><button class="aspect-node button small-button btn" data-node-id="synergy" aria-controls="deepDiveDetailContent"><i class="fas fa-link" aria-hidden="true"></i> Synergy & Tension</button><button id="contemplationNode" class="aspect-node button small-button contemplation-node btn" data-node-id="contemplation" aria-controls="deepDiveDetailContent"><i class="fas fa-brain" aria-hidden="true"></i> Focusing Lens (<span class="contemplation-cost">?</span> <i class="fas fa-brain insight-icon"></i>)</button></nav><div class="insight-scroll-panel" id="deepDiveDetailContent" role="region" aria-live="polite"><p><i>Select an Aspect to explore...</i></p></div></div></div>
+        <div class="resonance-chamber-content"><div class="resonance-chamber-summary"><h4>Weaver's Summary</h4><p id="deepDiveNarrativeP" aria-live="polite">Focus concepts first — Resonance reads the weave you have already made.</p><div class="focused-concepts-icons" id="deepDiveFocusIcons" aria-label="Icons representing focused concepts"></div></div><hr class="popup-hr"><div class="resonance-chamber-main"><nav class="aspects-navigation" id="deepDiveAnalysisNodes" aria-label="Tapestry Aspects"><h4>Aspects of the Weave</h4><button class="aspect-node button small-button btn" data-node-id="elemental" aria-controls="deepDiveDetailContent"><i class="fas fa-atom" aria-hidden="true"></i> Elemental Flow</button><button class="aspect-node button small-button btn" data-node-id="archetype" aria-controls="deepDiveDetailContent"><i class="fas fa-mask" aria-hidden="true"></i> Concept Archetype</button><button class="aspect-node button small-button btn" data-node-id="synergy" aria-controls="deepDiveDetailContent"><i class="fas fa-link" aria-hidden="true"></i> Synergy & Tension</button><button id="contemplationNode" class="aspect-node button small-button contemplation-node btn" data-node-id="contemplation" aria-controls="deepDiveDetailContent"><i class="fas fa-brain" aria-hidden="true"></i> Focusing Lens (<span class="contemplation-cost">?</span> <i class="fas fa-brain insight-icon"></i>)</button></nav><div class="insight-scroll-panel" id="deepDiveDetailContent" role="region" aria-live="polite"><p><i>Select an Aspect to explore...</i></p></div></div></div>
       </div>
 
       <!-- Dilemma Modal -->
@@ -532,7 +572,7 @@
                  <h2 id="onboarding-heading">Orientation</h2>
                  <span id="tourProgress">?/?</span> <!-- Tour progress indicator -->
              </div>
-            <div id="onboardingContent"><p>Loading orientation steps...</p></div>
+            <div id="onboardingContent"><p>Help for this screen will appear here.</p></div>
             <p class="onboarding-progress"><span id="onboardingProgress">Step ? of ?</span></p> <!-- Keep old total step count? Or remove? Keeping for now. -->
             <div class="onboarding-nav">
                 <!-- Left side: Skip buttons -->
@@ -551,9 +591,17 @@
 
       <!-- Alerts & Toasts -->
       <div id="milestoneAlert" class="milestone-alert hidden card" role="alert"><span id="milestoneAlertText">Milestone Reached!</span><button id="closeMilestoneAlertButton" aria-label="Close Milestone Alert">×</button></div>
-      <div id="toastNotification" class="toast hidden card" role="status" aria-live="polite"><span id="toastMessage">Message text here</span></div>
+      <div id="toastNotification" class="toast hidden card" role="status" aria-live="polite"><span id="toastMessage"></span></div>
 
     </div> <!-- End App Container -->
+
+    <aside id="sessionGuide" class="session-guide hidden" role="status" aria-live="polite">
+        <p id="sessionGuideText"></p>
+        <div class="session-guide-actions">
+            <button id="sessionGuideAction" class="button small-button btn hidden" type="button"></button>
+            <button id="sessionGuideDismiss" class="btn-text small" type="button" aria-label="Hide this hint for a while">Hide</button>
+        </div>
+    </aside>
 
     <!-- Placeholder for popup error workaround -->
     <div id="popupResonanceGaugeSection" style="display:none;"></div>
@@ -576,7 +624,7 @@
         #onboardingOverlay.visible { display: flex; opacity: 1; }
         /* Ensure transparent canvas bg for chart */
         canvas#personaScoreChartCanvas { background-color: transparent !important; }
-        .hidden-by-flow { display: none; } /* Class to hide elements based on game flow (e.g., questionnaire completion) */
+        /* hidden-by-flow is a marker only; .hidden controls visibility */
         .clickable { cursor: pointer; }
 
         /* Hint bubbles */

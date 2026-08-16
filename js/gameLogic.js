@@ -7,6 +7,7 @@ import * as State from './state.js';
 import * as Config from './config.js';
 import * as Utils from './utils.js';
 import * as UI from './ui.js';
+import * as LabGuide from './labGuide.js';
 // Import updated data structures (now using split onboarding tours if needed, but gameLogic doesn't directly use them)
 import {
     elementDetails, elementKeyToFullName,
@@ -129,7 +130,7 @@ export function countUndiscoveredByRarity(elementKey) {
         return counts;
     }
 
-    concepts.forEach(concept => {
+    LabGuide.getVisibleConcepts(concepts).forEach(concept => {
         // Check if the concept's primary element matches the requested key
         if (concept.primaryElement === elementKey && !discoveredIds.has(concept.id)) {
             const rarity = concept.rarity || 'common';
@@ -456,7 +457,7 @@ export function determineStarterHandAndEssence() {
      const userScores = State.getScores(); // Includes RF score ('A'...'RF')
 
      // Calculate distance for all concepts that have valid scores for ALL 7 elements
-     let conceptsWithDistance = concepts.map(c => {
+     let conceptsWithDistance = LabGuide.getVisibleConcepts(concepts).map(c => {
          const conceptScores = c.elementScores;
          // Strict check: Ensure elementScores exists and has exactly 7 keys matching elementNames
          const expectedKeys = Object.keys(elementKeyToFullName); // A, I, S, P, C, R, RF
@@ -705,7 +706,7 @@ export function conductResearch(elementKeyToResearch) {
     }
 
     // 2. Find new Concepts
-    const conceptPool = concepts.filter(c => c.primaryElement === elementKeyToResearch && !discoveredIds.has(c.id));
+    const conceptPool = LabGuide.getVisibleConcepts(concepts).filter(c => c.primaryElement === elementKeyToResearch && !discoveredIds.has(c.id));
 
     if (conceptPool.length === 0) {
         // No concepts left for this element
@@ -1160,6 +1161,12 @@ export function handleCardFocusToggle(conceptId) {
         checkForFocusUnlocks(); // Check if new combination unlocks items
         UI.updateElementalDilemmaButtonState(); // Update button availability
         UI.updateSuggestSceneButtonState(); // Update button availability
+        if (State.getFocusedConcepts().size >= 2) {
+            LabGuide.markFirstLoop(2);
+        }
+        if (typeof UI.renderSessionGuide === 'function') {
+            UI.renderSessionGuide();
+        }
         // Update button state in the detail popup if it's open for this concept
         if (getCurrentPopupConceptId() === conceptId) {
             UI.updateFocusButtonStatus(conceptId);
@@ -2025,6 +2032,13 @@ export function calculateFocusScores() {
  * @param {boolean} [forceRecalculate=false] - Force recalculation even if cache seems valid.
  * @returns {string} The generated HTML narrative string.
  */
+function _joinNames(names) {
+    if (!names || names.length === 0) return '';
+    if (names.length === 1) return names[0];
+    if (names.length === 2) return `${names[0]} and ${names[1]}`;
+    return `${names.slice(0, -1).join(', ')}, and ${names[names.length - 1]}`;
+}
+
 export function calculateTapestryNarrative(forceRecalculate = false) {
     const currentCalculatedHash = _calculateFocusSetHash(); // Calculate hash from current focus
     const stateHash = State.getState().currentFocusSetHash;
@@ -2178,24 +2192,39 @@ export function calculateTapestryNarrative(forceRecalculate = false) {
          analysis.balanceComment = ""; // No specific comment needed for moderate range or few cards
     }
 
-    // 6. Construct Final Narrative
-    let narrative = `Current Essence: **${analysis.essenceTitle}**. `;
+    // 6. Construct Final Narrative — name the actual cards so the loop pays off
+    const focusedNames = focusConceptsData.map(c => c.name);
+    const nameList = _joinNames(focusedNames);
+    let narrative = `You have gathered ${focusCount} thread${focusCount === 1 ? '' : 's'}: **${nameList}**. `;
+    narrative += `Essence: **${analysis.essenceTitle}**. `;
+
     if (analysis.elementThemes.length > 0) {
-        narrative += `Your tapestry currently resonates with ${analysis.elementThemes.join(' ')} `;
+        narrative += `Together they speak of ${analysis.elementThemes.join(' ')} `;
     } else {
-        narrative += "Your focus presents a unique and subtle balance across the elements. ";
+        narrative += "Together they sit in a quiet balance across the elements. ";
     }
     if (analysis.cardTypeThemes.length > 0) {
-        narrative += `The lean towards ${analysis.cardTypeThemes.join(' ')} shapes the expression. `;
+        narrative += `The lean is toward ${analysis.cardTypeThemes.join(' ')} `;
     }
     if (analysis.balanceComment) {
         narrative += analysis.balanceComment + " ";
     }
+
     if (analysis.synergies.length > 0) {
-        narrative += ` **Synergies** are reinforcing certain themes${analysis.tensions.length > 0 ? ' while' : '.'} `;
+        const synergyBits = analysis.synergies.slice(0, 2).map(s => `**${s.concepts[0]}** and **${s.concepts[1]}**`);
+        narrative += ` ${synergyBits.join('; ')} reinforce each other. `;
     }
     if (analysis.tensions.length > 0) {
-        narrative += ` potential **Tensions** offer areas for deeper exploration.`;
+        const tension = analysis.tensions[0];
+        narrative += ` A live tension sits in **${tension.element}** — that friction is information, not a problem. `;
+    }
+
+    const echoes = focusConceptsData
+        .map(c => c.microStory)
+        .filter(story => typeof story === 'string' && story.trim().length > 0)
+        .slice(0, 2);
+    if (echoes.length > 0) {
+        narrative += `<div class="tapestry-echoes"><h4>Echoes from your focus</h4>${echoes.map(e => `<blockquote>${e}</blockquote>`).join('')}</div>`;
     }
 
     analysis.fullNarrativeRaw = narrative.trim();

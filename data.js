@@ -2330,24 +2330,22 @@ const cardTypeThemes = {
 };
 
 
-// Welcome Tour: Covers Welcome Screen, Questionnaire, Persona Screen basics
+// Contextual help tours (opened from the ? button). First-run uses the session guide instead.
 const onboardingWelcomeIntro = [
-  { id: 'task01', phaseRequired: 1, title: "Step 1: Your Persona", description: "This is your <strong>Persona</strong> screen. It shows your core elemental scores (like Attraction, Interaction) based on the initial Experimentation. These scores reflect your innate tendencies.", hint: "Tap 'Persona' in the top navigation.", highlightElementId: "personaScreen" },
-  { id: 'task02', phaseRequired: 2, title: "Step 2: The Workshop", description: "Now, let's visit the <strong>Workshop</strong>. This is your lab! Here you'll manage your discovered <strong>Concepts</strong> (in the Grimoire Library) and conduct <strong>Research</strong> to find new ones.", hint: "Tap 'Workshop' in the top navigation.", highlightElementId: "workshopScreen" },
-  { id: 'task03', phaseRequired: 3, title: "Step 3: Research", description: "Under 'Research Bench', click any Element button (like <i class='fa-solid fa-magnet'></i> Attraction) to start. You have <strong>3 FREE</strong> research attempts!", hint: "Click an element button in the 'Research Bench' area.", highlightElementId: "element-research-buttons", track: { action: "conductResearch" } },
+  { id: 'task01', phaseRequired: 1, title: "The Lab", description: "This is a private, local-only lab. Nothing leaves this browser unless you export a save file. The work is simple: answer, collect concepts that feel true, and read the tapestry they weave.", hint: "Use Begin Experimentation when you are ready.", highlightElementId: "startGuidedButton" },
+  { id: 'task02', phaseRequired: 2, title: "Seven elements", description: "The experiment walks seven elements — Attraction, Interaction, Sensory, Psychological, Cognitive, Relational, and Role Focus. Scores are a compass, not a verdict.", hint: "You can go back an element if you change your mind.", highlightElementId: "welcomeLoop" },
+  { id: 'task03', phaseRequired: 3, title: "The loop", description: "<strong>Discover</strong> concept cards, <strong>focus</strong> the ones that feel like you, then read the <strong>tapestry</strong> they write. That is the whole game.", hint: "The bar at the bottom always names the next useful move.", highlightElementId: "welcomeLoop" },
 ];
 
-// Workshop Tour: Covers Research results, Grimoire, Focusing Concepts
 const onboardingWorkshopIntro = [
-  { id: 'task04', phaseRequired: 1, title: "Step 1 (Workshop): Your Grimoire", description: "Research results appear in a popup. Choose 'Keep' to add a Concept to your permanent <strong>Grimoire Library</strong> below. Selling gives you Insight <i class='fas fa-brain insight-icon'></i>, the main currency.", hint: "Click 'Keep' or 'Sell' on a discovered Concept card in the popup.", highlightElementId: "researchResultsPopup", track: { action: "addToGrimoire" } }, // Adjusted phase
-  { id: 'task05', phaseRequired: 2, title: "Step 2 (Workshop): Focus Concepts", description: "In the Grimoire Library, click the ☆ star icon on a card (or 'Mark as Focus' in its detail popup) to add it to your <strong>Persona Tapestry</strong>. Focused Concepts shape your narrative.", hint: "Find a card in the 'Grimoire Library' grid and click its star ☆ icon.", highlightElementId: "grimoire-grid-workshop", track: { action: "markFocus" } }, // Adjusted phase
+  { id: 'task04', phaseRequired: 1, title: "Your Grimoire", description: "After the experiment, starter concepts land here because they sit close to your scores. Star the ones that feel like you. Research finds more; selling a card returns a little Insight.", hint: "Tap a card to read it. Tap the star to focus it.", highlightElementId: "grimoire-grid-workshop", track: { action: "markFocus" } },
+  { id: 'task05', phaseRequired: 2, title: "Research Bench", description: "Each element button draws new cards. You start with three free draws. Insight is the currency after that — earned by keeping cards, reflecting, and daily meditation.", hint: "Start with the element that still feels unfinished.", highlightElementId: "element-research-buttons", track: { action: "conductResearch" } },
 ];
 
-// Repository Tour: Covers returning to Persona, Reflections, Repository screen
 const onboardingRepositoryIntro = [
-  { id: 'task06', phaseRequired: 1, title: "Step 1 (Repository): Weave Your Tapestry", description: "Return to the <strong>Persona</strong> screen. Notice how your 'Focused Concepts', 'Focus Themes', and 'Tapestry Narrative' have updated based on your choice!", hint: "Tap 'Persona' in the top navigation again.", highlightElementId: "personaScreen" }, // Adjusted phase
-  { id: 'task07', phaseRequired: 2, title: "Step 2 (Repository): Seek Insight", description: "Adding concepts and other actions sometimes trigger <strong>Reflections</strong> (like this tutorial!). Confirming reflections grants Insight <i class='fas fa-brain insight-icon'></i> and Attunement. You can also 'Seek Guidance' in the Workshop.", hint: "Reflections appear in popups like this. Confirm when ready.", highlightElementId: "reflectionModal", track: { action: "completeReflection" } }, // Adjusted phase
-  { id: 'task08', phaseRequired: 3, title: "Step 3 (Repository): The Repository", description: "The <strong>Repository</strong> tracks Milestones, Daily Rituals, and special discoveries like Scene Blueprints or Experiments. Check back often! You're now ready to explore the Lab!", hint: "Tap 'Repository' in the top navigation.", highlightElementId: "repositoryScreen" } // Adjusted phase
+  { id: 'task06', phaseRequired: 1, title: "The Repository", description: "Scenes, experiments, elemental insights, daily rituals, and milestones collect here. Nothing is required. It is a journal of what the Lab has already given you.", hint: "Suggest Scenes from Persona to fill the blueprints shelf.", highlightElementId: "repositoryScreen" },
+  { id: 'task07', phaseRequired: 2, title: "Rituals & Insight", description: "Daily meditation (Workshop) and reflections grant Insight. Confirm a reflection only when you have actually sat with the prompt.", hint: "Seek Guidance in the Workshop if you want a prompt on demand.", highlightElementId: "dailyRitualsSection" },
+  { id: 'task08', phaseRequired: 3, title: "You are set", description: "The Lab does not score you. It holds up cards until something in you answers. Export a save from Settings if you want a backup.", hint: "Settings lives in the menu (☰).", highlightElementId: "drawerSettings" },
 ];
 
 

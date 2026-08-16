@@ -489,7 +489,7 @@ h5 {
 :root.dark .drawer-link:hover i {color: var(--accent-color);}
 :root.dark .drawer-link.active { color: var(--accent-color); background-color: var(--background-light); border-left-color: var(--primary-color); }
 :root.dark .drawer-link.active i { color: var(--primary-color); }
-.drawer-link.hidden-by-flow { display: none; } /* Hide unavailable links */
+/* hidden-by-flow is a marker; visibility is controlled by .hidden */
 
 
 /* ---------- 4. Buttons -------------------------------------- */
@@ -679,7 +679,12 @@ h5 {
     justify-content: space-between;
     border-top: 1px solid var(--border-color-light);
     margin-top: var(--spacing);
+    position: sticky;
+    bottom: 0;
+    background: var(--background-light);
+    z-index: 5;
 }
+:root.dark #questionnaireScreen footer { background: var(--background-light); }
 
 
 /* ---------- 6. Cards & Grids (Consolidated) -------------- */
@@ -1624,12 +1629,14 @@ canvas#personaScoreChartCanvas { background-color: transparent !important; } /* 
 /* Styles integrated from head */
 
 /* Workshop Element Research Buttons */
+.initial-discovery-element .element-concept { display: none; }
 .research-chips .initial-discovery-element { /* Renamed class for Workshop element buttons */
   display: flex;
   flex-direction: column;
   align-items: stretch;
   gap: 6px;
   padding: 10px 14px;
+  min-height: 0;
   border-radius: var(--border-radius);
   background: var(--background-light); /* Lighter than panel */
   border: 1px solid var(--border-color-light);
@@ -1930,17 +1937,6 @@ canvas#personaScoreChartCanvas { background-color: transparent !important; } /* 
 }
 :root.dark .hint-bubble .hint-close { color: var(--text-muted-color); }
 :root.dark .hint-bubble .hint-close:hover { color: var(--danger-color); }
-const elKey = concept.primaryElement;          // 'A', 'I', 'S', etc.
-const iconMap = {
-   A:'fa-heart',
-   I:'fa-arrows-rotate',
-   S:'fa-hand-sparkles',
-   P:'fa-brain',
-   C:'fa-comments',
-   R:'fa-people-group',
-   RF:'fa-compass'
-};
-iconElement.className = `fa-solid ${iconMap[elKey] || 'fa-gear'}`;
 .concept-card{
     position: relative;
     display: flex;
@@ -2098,4 +2094,139 @@ iconElement.className = `fa-solid ${iconMap[elKey] || 'fa-gear'}`;
     transform: translateY(-4px);       /* remove any scale() */
     z-index: 5;                        /* keeps it above neighbours */
 }
+
+/* ---------- 17. First-session guide, welcome, mobile ---------- */
+.welcome-screen { max-width: 42rem; margin: 0 auto; }
+.welcome-kicker {
+  text-align: center;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  font-size: 0.78rem;
+  color: var(--text-muted-color);
+  margin-bottom: 0.25rem;
+}
+.welcome-lede { font-size: 1.05rem; }
+.welcome-loop {
+  margin: 1.25rem 0;
+  padding-left: 1.25rem;
+}
+.welcome-loop li { margin-bottom: 0.55rem; }
+.welcome-privacy {
+  background: var(--background-medium);
+  border-left: 3px solid var(--primary-color);
+  padding: 0.7rem 0.9rem;
+  font-size: 0.92rem;
+}
+.welcome-intensity {
+  border: 1px solid var(--border-color-light);
+  border-radius: var(--border-radius);
+  padding: 0.75rem 1rem;
+  margin: 1rem 0;
+}
+.welcome-intensity legend {
+  font-weight: bold;
+  color: var(--primary-color);
+  padding: 0 0.4rem;
+}
+.welcome-intensity label {
+  display: block;
+  margin: 0.45rem 0;
+  font-size: 0.92rem;
+}
+.welcome-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  margin: 1rem 0;
+}
+
+.settings-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 0.75rem 0;
+}
+.save-trust { font-size: 0.92rem; }
+
+.tapestry-echoes {
+  margin-top: 1rem;
+  padding: 0.75rem 1rem;
+  background: var(--background-medium);
+  border-radius: var(--border-radius);
+}
+.tapestry-echoes h4 { margin-bottom: 0.4rem; }
+.tapestry-echoes blockquote {
+  margin: 0.4rem 0;
+  padding-left: 0.75rem;
+  border-left: 3px solid var(--accent-color);
+  font-style: italic;
+  color: var(--text-muted-color);
+}
+
+.session-guide {
+  position: fixed;
+  left: 0;
+  right: 0;
+  top: 0;
+  z-index: 1070;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+  padding: 0.55rem 1rem 0.55rem calc(var(--spacing) + 100px);
+  background: var(--background-light);
+  border-bottom: 2px solid var(--primary-color);
+  box-shadow: 0 4px 16px rgba(0,0,0,0.12);
+}
+.session-guide.hidden { display: none !important; }
+.session-guide p { margin: 0; flex: 1 1 16rem; font-size: 0.95rem; }
+.session-guide-actions { display: flex; align-items: center; gap: 0.6rem; }
+:root.dark .session-guide {
+  background: var(--background-medium);
+  border-bottom-color: var(--accent-color);
+}
+body:has(.session-guide:not(.hidden)) {
+  padding-top: 4.25rem;
+}
+
+@media (hover: none) {
+  .concept-card .card-actions { opacity: 1; }
+}
+
+@media (max-width: 950px) {
+  #workshopScreen.workshop-screen {
+    grid-template-columns: 1fr;
+  }
+  #workshopScreen > .panel {
+    height: auto;
+    max-height: none;
+    overflow: visible;
+  }
+  .research-chips {
+    grid-template-columns: 1fr 1fr;
+    max-height: none;
+  }
+  .library-controls {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}
+
+@media (max-width: 640px) {
+  .research-chips { grid-template-columns: 1fr; }
+  .persona-overview { display: block; }
+  .session-guide { padding-left: var(--spacing); }
+  #helpBtn { top: calc(var(--spacing) + 48px); left: var(--spacing); }
+  h1 { font-size: 1.55rem; }
+}
+
+/* Dark-theme contrast: muted text must stay readable on dark cards */
+:root.dark .card-footer .card-brief-desc,
+:root.dark .welcome-lede,
+:root.dark .tapestry-echoes blockquote {
+  color: var(--text-color);
+}
+:root.dark .welcome-privacy { color: var(--text-color); }
+
 /* --- END OF FILE style.css --- */

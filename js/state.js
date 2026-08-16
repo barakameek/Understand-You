@@ -46,6 +46,11 @@ const createInitialGameState = () => {
         onboardingPhase: 0, // Current phase of the onboarding tutorial (0 = not started, 99 = skipped)
         onboardingComplete: false, // Has the user finished/skipped onboarding?
         insightLog: [], // Array<{ timestamp: string, amount: number, source: string, newTotal: number }>
+        // v4.2 / schema 3 — additive, migrated on load
+        saveSchemaVersion: Config.SAVE_SCHEMA_VERSION,
+        contentIntensity: 'core', // 'core' | 'full' — new visitors start gated; old saves migrate to 'full'
+        firstLoopStep: 0, // 0 not started, 1 after questionnaire, 2 focused 2+ cards, 3 saw tapestry, 99 done
+        lastSavedAt: null,
     };
     // Initialize userAnswers structure for all elements using elementNames from data.js
     elementNames.forEach(name => {
@@ -114,8 +119,14 @@ function _triggerSave() {
                  // userScores, userAnswers, elementAttunement, unlockedDeepDiveLevels are plain objects
                  // completedRituals is a plain object
              };
+             gameState.lastSavedAt = Date.now();
+             stateToSave.lastSavedAt = gameState.lastSavedAt;
+             stateToSave.saveSchemaVersion = Config.SAVE_SCHEMA_VERSION;
              localStorage.setItem(Config.SAVE_KEY, JSON.stringify(stateToSave));
-             // console.log(`Game state saved at ${new Date().toLocaleTimeString()}`); // Reduced noise
+             const lastSavedLabel = document.getElementById('lastSavedDisplay');
+             if (lastSavedLabel) {
+                 lastSavedLabel.textContent = new Date(gameState.lastSavedAt).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
+             }
          } catch (error) {
             console.error("Error saving game state:", error);
          }
@@ -322,6 +333,21 @@ export function loadGameState() {
             // Ensure log length doesn't exceed max from old saves
              gameState.insightLog = gameState.insightLog.slice(-Config.INSIGHT_LOG_MAX_ENTRIES);
 
+            // --- Schema 3 migration (content gate, first-loop, last saved) ---
+            // Existing saves never had a gate — keep their catalog fully visible.
+            const hadPriorSave = true;
+            const loadedIntensity = loadedState.contentIntensity;
+            if (loadedIntensity === 'core' || loadedIntensity === 'full') {
+                gameState.contentIntensity = loadedIntensity;
+            } else {
+                gameState.contentIntensity = hadPriorSave ? 'full' : 'core';
+            }
+            gameState.firstLoopStep = (typeof loadedState.firstLoopStep === 'number')
+                ? loadedState.firstLoopStep
+                : (gameState.questionnaireCompleted ? 99 : 0);
+            gameState.lastSavedAt = (typeof loadedState.lastSavedAt === 'number') ? loadedState.lastSavedAt : null;
+            gameState.saveSchemaVersion = Config.SAVE_SCHEMA_VERSION;
+
              // Recalculate the focus hash based on the loaded focused concepts
              gameState.currentFocusSetHash = _calculateFocusSetHash();
 
@@ -384,6 +410,9 @@ export function isNewLoreAvailable(conceptId) { const data = gameState.discovere
 export function getOnboardingPhase() { return gameState.onboardingPhase; }
 export function isOnboardingComplete() { return gameState.onboardingComplete || gameState.onboardingPhase === 99; }
 export function getInsightLog() { return [...gameState.insightLog]; } // Return a copy
+export function getContentIntensity() { return gameState.contentIntensity === 'full' ? 'full' : 'core'; }
+export function getFirstLoopStep() { return gameState.firstLoopStep || 0; }
+export function getLastSavedAt() { return gameState.lastSavedAt; }
 
 
 // --- Setters / Updaters ---
@@ -429,11 +458,10 @@ export function setQuestionnaireComplete() {
     gameState.currentElementIndex = elementNames.length;
     if (!gameState.questionnaireCompleted) {
         gameState.questionnaireCompleted = true;
-        // If onboarding isn't explicitly marked complete, mark it now
-        if (!gameState.onboardingComplete && gameState.onboardingPhase !== 99) {
-            gameState.onboardingComplete = true;
-            gameState.onboardingPhase = Config.MAX_ONBOARDING_PHASE + 1; // Mark phase as done too (original logic)
-            console.log("Marked onboarding complete automatically upon questionnaire completion.");
+        // First-loop coach takes over here — do NOT mark onboarding complete.
+        // The old auto-complete hid the research → focus → tapestry lesson.
+        if (gameState.firstLoopStep < 1) {
+            gameState.firstLoopStep = 1;
         }
         saveGameState();
     }
@@ -916,6 +944,16 @@ export function addInsightLogEntry(amount, source, newTotal) {
         gameState.insightLog.shift(); // Remove the oldest entry(s) if exceeding max
     }
     // Note: Saving is handled by the calling function (e.g., changeInsight) to bundle saves
+}
+
+export function setContentIntensity(level) {
+    gameState.contentIntensity = (level === 'full') ? 'full' : 'core';
+    saveGameState();
+}
+export function setFirstLoopStep(step) {
+    if (typeof step !== 'number') return;
+    gameState.firstLoopStep = step;
+    saveGameState();
 }
 
 /** Marks onboarding phase (e.g. skip or resume) and saves */
