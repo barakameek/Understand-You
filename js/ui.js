@@ -5,6 +5,7 @@ import * as State from './state.js';
 import * as Config from './config.js';
 import * as Utils from './utils.js';
 import * as GameLogic from './gameLogic.js';
+import * as LabGuide from './labGuide.js';
 import {
     elementDetails, elementKeyToFullName,
     concepts, questionnaireGuided,
@@ -425,6 +426,17 @@ export function showScreen(screenId) {
 
     if (['questionnaireScreen', 'workshopScreen', 'personaScreen', 'repositoryScreen'].includes(screenId)) { window.scrollTo(0, 0); }
     previousScreenId = screenId;
+    renderSessionGuide(screenId);
+    if (screenId === 'personaScreen' && State.getFocusedConcepts().size >= 2) {
+        LabGuide.markFirstLoop(3);
+        if (State.getFirstLoopStep() >= 3) {
+            LabGuide.completeFirstLoop();
+        }
+    }
+}
+
+export function renderSessionGuide(screenId) {
+    LabGuide.renderGuideBar(screenId || document.querySelector('.screen.current')?.id);
 }
 
 /** Toggles the side drawer open/closed */
@@ -626,8 +638,7 @@ export function initializeQuestionnaireUI() {
     displayElementQuestions(0); // Display first set of questions
     if (dynamicScoreFeedback) dynamicScoreFeedback.style.display = 'none'; // Hide feedback initially
     else { console.warn("Dynamic score feedback element not found."); }
-    // Set initial progress (using Config.MAX_ONBOARDING_PHASE for total steps in Welcome tour)
-    document.documentElement.style.setProperty('--progress-pct', `${(1 / Config.MAX_ONBOARDING_PHASE) * 100}%`);
+    document.documentElement.style.setProperty('--progress-pct', `${(1 / elementNames.length) * 100}%`);
     console.log("UI: Questionnaire UI initialized.");
 }
 
@@ -677,7 +688,7 @@ export function displayElementQuestions(index) {
         <div class="element-intro">
             <h2>${fullName}</h2>
             <p><em>${elementData.coreQuestion || 'Exploring this element...'}</em></p>
-            <p>${elementData.coreConcept || 'Loading details...'}</p>
+            <p>${elementData.coreConcept || 'No core concept text is recorded for this element.'}</p>
             <p><small><strong>Persona Connection:</strong> ${elementData.personaConnection || ''}</small></p>
         </div>`;
 
@@ -1113,7 +1124,7 @@ export function displayFocusedConceptsPersona() {
     const discovered = State.getDiscoveredConcepts();
 
     if (focused.size === 0) {
-        focusedConceptsDisplay.innerHTML = `<div class="focus-placeholder">Focus Concepts from your Workshop Library (tap the ☆)</div>`;
+        focusedConceptsDisplay.innerHTML = `<div class="focus-placeholder">Nothing focused yet. Open the Workshop and tap the star on cards that feel like you.</div>`;
         return;
     }
 
@@ -1181,7 +1192,7 @@ export function generateTapestryNarrative() {
          return;
     }
     const narrativeHTML = GameLogic.calculateTapestryNarrative(); // Force recalc handled in logic
-    tapestryNarrativeP.innerHTML = narrativeHTML || 'Mark concepts as "Focus" to generate narrative...';
+    tapestryNarrativeP.innerHTML = narrativeHTML || 'Star two or three concepts in the Workshop. The tapestry writes itself from what you choose.';
     if (!tapestryNarrativeP.hasAttribute('aria-live')) tapestryNarrativeP.setAttribute('aria-live', 'polite');
 }
 
@@ -1199,7 +1210,7 @@ export function synthesizeAndDisplayThemesPersona() {
     const themes = GameLogic.calculateFocusThemes(); // Includes RF
 
     if (themes.length === 0) {
-        const placeholderText = State.getFocusedConcepts().size > 0 ? 'Focus is currently balanced across elements.' : 'Mark Focused Concepts to see dominant themes...';
+        const placeholderText = State.getFocusedConcepts().size > 0 ? 'Focus is currently balanced across elements.' : 'Dominant themes appear once you star concepts in the Workshop.';
         personaThemesList.innerHTML = `<li>${placeholderText}</li>`;
         return;
     }
@@ -1404,7 +1415,7 @@ export function displayPersonaSummary() {
             tapestryHTML += '<strong>Dominant Themes:</strong><p>No strong themes detected from current focus.</p>';
         }
     } else {
-        tapestryHTML += '<p>No concepts are currently focused. Add focus in the Workshop to weave your Tapestry!</p>';
+        tapestryHTML += '<p>No concepts are focused yet. Star a few in the Workshop — the tapestry is written from those choices, not from the questionnaire alone.</p>';
     }
     summaryTapestryInfoDiv.innerHTML = tapestryHTML;
 
@@ -1881,9 +1892,9 @@ export function showConceptDetailPopup(conceptId) {
     else { console.warn("Popup concept name element not found."); }
     if (popupConceptType) popupConceptType.textContent = concept.cardType;
     else { console.warn("Popup concept type element not found."); }
-    if (popupBriefDescription) popupBriefDescription.textContent = concept.briefDescription || '...';
+    if (popupBriefDescription) popupBriefDescription.textContent = concept.briefDescription || '';
     else { console.warn("Popup brief description element not found."); }
-    if (popupDetailedDescription) popupDetailedDescription.textContent = concept.detailedDescription || 'Loading details...';
+    if (popupDetailedDescription) popupDetailedDescription.textContent = concept.detailedDescription || 'No detailed description is recorded for this concept.';
     else { console.warn("Popup detailed description element not found."); }
 
     // --- Populate Visual ---
@@ -2409,11 +2420,19 @@ export function displayElementalDilemma(dilemmaData) {
 export function showSettings() {
      if (settingsPopup) {
          settingsPopup.classList.remove('hidden');
-         // Show the main overlay if onboarding isn't active
          const onboardingActive = onboardingOverlay && onboardingOverlay.classList.contains('visible');
          if (popupOverlay && !onboardingActive) {
              popupOverlay.classList.remove('hidden');
          }
+         const lastSavedLabel = getElement('lastSavedDisplay');
+         if (lastSavedLabel) {
+             lastSavedLabel.textContent = LabGuide.formatLastSaved(State.getLastSavedAt());
+         }
+         const intensity = State.getContentIntensity();
+         const coreRadio = getElement('contentIntensityCore');
+         const fullRadio = getElement('contentIntensityFull');
+         if (coreRadio) coreRadio.checked = intensity !== 'full';
+         if (fullRadio) fullRadio.checked = intensity === 'full';
          console.log("UI: Showing Settings Popup");
      } else {
          console.error("Settings popup element not found!");
